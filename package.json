@@ -1,0 +1,37 @@
+{
+  "name": "mutelight",
+  "productName": "Mutelight",
+  "version": "1.0.0",
+  "description": "Razer keyboard lighting that follows your Discord mute, deafen, call and notification status.",
+  "author": "Mutelight",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/engine.test.js",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.mutelight.desktop",
+    "productName": "Mutelight",
+    "publish": null,
+    "files": ["src/**/*", "ui/**/*", "build/icon.png", "discord.json", "package.json"],
+    "electronLanguages": ["en-US"],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "differentialPackage": false,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": true,
+      "include": "build/installer.nsh",
+      "artifactName": "Mutelight-Setup.${ext}"
+    }
+  }
+}

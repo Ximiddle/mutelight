@@ -1,0 +1,41 @@
+# Every push to main builds Mutelight-Setup.exe and puts it on the Releases page.
+# Change "version" in package.json to publish a new release instead of updating the current one.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Check that the installer works
+        shell: pwsh
+        run: |
+          Start-Process dist/Mutelight-Setup.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA/Programs/mutelight/Mutelight.exe"
+          if (!(Test-Path $exe)) { throw 'Mutelight was not installed' }
+          Start-Process $exe
+          Start-Sleep 8
+          if (!(Get-Process Mutelight -ErrorAction SilentlyContinue)) { throw 'Mutelight did not stay running' }
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "Mutelight $TAG" --notes "Download **Mutelight-Setup.exe** below and run it."
+          gh release upload "$TAG" dist/Mutelight-Setup.exe --clobber
